@@ -277,7 +277,7 @@ function setupCalBox(box, getEv, refresh, onPick){
     if((ev.start_date_local || "").slice(0, 10) === nd) return;
     try{
       await icuFetch(icuUrl("/events/" + id), {method: "PUT", headers: {...icuAuth(), "Content-Type": "application/json"}, body: JSON.stringify({...ev, start_date_local: nd + "T00:00:00"})});
-      ev.start_date_local = nd + "T00:00:00"; CALDRAG.ev = null; say("calMoved", "ok", nd); refresh();
+      ev.start_date_local = nd + "T00:00:00"; CALDRAG.ev = null; if(WKPREV && String(WKPREV.id) === id){ WKPREV = ev; renderPlanPreview(); } say("calMoved", "ok", nd); refresh();
     }catch(err){ say("errI", "err", errText(err)); }
   });
   box.addEventListener("click", async e => {
@@ -288,6 +288,7 @@ function setupCalBox(box, getEv, refresh, onPick){
       if(!(await ask("cfmDel"))) return;
       try{
         await icuFetch(icuUrl("/events/" + ev.id), {method: "DELETE"});
+        if(WKPREV && String(WKPREV.id) === String(ev.id)) closePlanPreview();
         say("workoutDeleted", "ok"); refresh();
       }catch(err){ say("errI", "err", errText(err)); }
       return;

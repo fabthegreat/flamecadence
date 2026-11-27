@@ -14,6 +14,13 @@ dialog h2{margin-bottom:6px}
 #nextbox .chart{margin:8px 0 4px}
 #nextbox .chart svg{height:76px}
 #nextbox .chart path{cursor:default}
+#wkBody .chart{margin:8px 0}
+#wkBody .chart svg{height:140px}
+#wkBody .chart path{cursor:default}
+#wkBody .prog{max-height:none}
+#wkBody .prog .hl{text-transform:none;letter-spacing:normal;font-weight:inherit}
+#wkEdit{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-width:160px}#wkEdit[hidden]{display:none}
+#wkEdit svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .prog{max-height:260px;overflow:auto;color:var(--ink);font-variant-numeric:tabular-nums}
 .prog div{padding:0 4px;border-radius:3px;white-space:pre-wrap}
 .prog .hd{font-weight:600;margin-top:4px}

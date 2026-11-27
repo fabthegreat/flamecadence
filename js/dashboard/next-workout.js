@@ -116,8 +116,7 @@ function renderNext(){
   eb.hidden = !(isBike(sport) && (e.description || "").trim());
 }
 // Survol du graphe : infobulle (intitulé, durée, puissance, zone, début) et mise en évidence de la ligne correspondante du programme
-(() => {
-  const box = $("nextbox");
+function bindStepsHover(box){
   const clearHl = () => box.querySelectorAll(".prog .hl").forEach(x => x.classList.remove("hl"));
   const hide = () => { const tip = box.querySelector(".chart .tip"); if(tip){ tip.hidden = true; delete tip.dataset.n; } clearHl(); };
   const over = ev => {
@@ -137,7 +136,10 @@ function renderNext(){
   };
   ["pointermove", "pointerdown"].forEach(n => box.addEventListener(n, over));
   box.addEventListener("pointerleave", hide);
+}
+(() => {
+  const box = $("nextbox");
+  bindStepsHover(box);
   box.addEventListener("toggle", ev => { if(ev.target.id === "nextprog"){ NEXT_OPEN = ev.target.open; store.set("si_nextopen", NEXT_OPEN ? "1" : "0"); } }, true); // état replié/déplié mémorisé
 })();
 $("bper").onchange = $("bkind").onchange = () => { store.set("si_bkind", $("bkind").value); loadBest().catch(e => { $("bestbox").textContent = t("errI", errText(e)); }); };
-

@@ -2,6 +2,7 @@
 // ---------- Bascule des modes (AI / Edit / Lib) ----------
 let mode = store.get("si_mode") || "lib"; // première visite : la bibliothèque fonctionne sans aucune clé
 if(mode === "ses") mode = "calp"; // l'analyse d'une séance s'ouvre maintenant sous le calendrier (plus d'onglet dédié)
+let WKPREV = null; // séance planifiée affichée en aperçu sous le calendrier
 let sesUnder = false; // analyse de séance affichée sous le calendrier (après un clic sur une séance réalisée)
 const GRP = {gen: ["lib", "edit", "ai", "imp", "act", "plan", "shift"], ana: ["per", "cmp", "exp", "chat"], cal: ["calp"], run: ["run"]}, curGrp = () => GRP.ana.includes(mode) ? "ana" : GRP.cal.includes(mode) ? "cal" : GRP.run.includes(mode) ? "run" : "gen";
 const betaRunOn = () => store.get("si_beta_run") === "1";
@@ -265,6 +266,7 @@ function applyMode(){
   document.querySelector('[data-block="chat"]').hidden = mode !== "chat"; if(mode === "chat"){ chatInit(); requestAnimationFrame(chatFit); }
   document.querySelector('[data-block="per"]').hidden = mode !== "per"; if(mode === "per") perLoad();
   document.querySelector('[data-block="calp"]').hidden = mode !== "calp"; // le rendu (et l'ajustement à la fenêtre) se fait en fin de fonction, une fois les autres blocs masqués
+  if(mode !== "calp") WKPREV = null; document.querySelector('[data-block="wk"]').hidden = !WKPREV;
   if(mode !== "calp") sesUnder = false; { const sv = mode === "calp" && sesUnder; document.querySelector('[data-block="ses"]').hidden = !sv; if(sv) sesInit(); } // l'analyse n'apparaît que sous le calendrier, une fois une séance réalisée cliquée
   document.querySelector('[data-block="plan"]').hidden = mode !== "plan";
   document.querySelector('[data-block="shift"]').hidden = mode !== "shift"; if(mode === "shift"){ if($("shTabs").querySelector('[data-sh="bulk"]').getAttribute("aria-selected") === "true") shiftPreview(); }
@@ -639,7 +641,7 @@ async function sesOpenAct(a){
   SES.m = new Date(d.getFullYear(), d.getMonth(), 1); // défini avant applyMode : sesInit() ne recharge alors pas le mois courant
   store.set("si_sesid", String(a.id));
   const now = new Date(), off = (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth();
-  sesUnder = true;
+  sesUnder = true; closePlanPreview();
   if(mode === "calp" && CAL.m === off) document.querySelector('[data-block="ses"]').hidden = false; // déjà sur le bon mois : le calendrier n'est pas redessiné
   else{ CAL.m = off; mode = "calp"; store.set("si_mode", mode); applyMode(); }
   const toBox = () => { const l = document.querySelector('[data-block="ses"] .ses-lbl2'); if(l) l.scrollIntoView({behavior: "smooth", block: "start"}); };

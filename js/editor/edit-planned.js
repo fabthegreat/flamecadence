@@ -116,11 +116,47 @@ function edFill(){
   edRender(); say("efOk", "ok", Math.round(wTot / 60), Math.round(cTot / 60));
 }
 $("edfillb").onclick = edFill;
-// clic sur une séance planifiée du calendrier : ouverture dans l'éditeur manuel
+// Aperçu d'une séance planifiée (graphique + étapes), sous le calendrier ; l'éditeur ne s'ouvre qu'avec le lien « Modifier »
+const wkBlock = () => document.querySelector('[data-block="wk"]');
+function renderPlanPreview(){
+  const ev = WKPREV; if(!ev) return;
+  const sport = ev.type || "Ride", pace = /Run|Swim/.test(sport), ftp = ftpFor(sport);
+  const steps = plannedSteps(ev, ftp), est = steps.length === 1 && !!steps[0].est, real = steps.length && !est;
+  const meta = nextMeta(ev, steps), st = real ? stepsStats(steps) : null;
+  const total = st ? st.total : (ev.moving_time || ev.icu_training_time || 0);
+  const load = ev.icu_training_load > 0 ? ev.icu_training_load : (st && !pace ? st.tss : 0);
+  const day = (ev.start_date_local || "").slice(0, 10);
+  const when = day ? new Date(day + "T12:00:00").toLocaleDateString(loc(), {weekday: "long", day: "numeric", month: "short"}) : "";
+  const prog = ((ev.description || "").trim() || real) ? nextProgHtml(ev, steps, ftp, pace) : "";
+  $("wkT").textContent = ev.name || actT(sport);
+  $("wkSub").textContent = [when, actT(sport), total ? hm(total) : "", load ? t("lLoad") + " " + Math.round(load) : ""].filter(Boolean).join(" · ");
+  const box = $("wkBody");
+  box.innerHTML = (steps.length ? `<div class="chart">${nextChartSvg(meta, (ev.name || "") + " " + hm(total))}<div class="tip" hidden></div></div>` : `<p class="hint">${esc(t("noChart"))}</p>`) +
+    (prog ? `<div class="prog">${prog}</div>` : "");
+  const c = box.querySelector(".chart"); if(c){ c._steps = meta; c._ftp = ftp; c._pace = pace; }
+  $("wkEdit").hidden = !(isBike(sport) && (ev.description || "").trim()); // même règle que le widget « Prochaine séance »
+}
+function closePlanPreview(){ WKPREV = null; wkBlock().hidden = true; }
+// même emplacement que l'analyse d'une séance réalisée : sous le calendrier de la page (qui s'ouvre au besoin), l'une remplaçant l'autre
+function openPlanPreview(ev){
+  if(CAL.big) setCalMax(false); // le calendrier agrandi recouvre l'aperçu
+  const d = new Date((ev.start_date_local || "").slice(0, 10) + "T12:00:00"), now = new Date();
+  const off = (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth();
+  WKPREV = ev; sesUnder = false; document.querySelector('[data-block="ses"]').hidden = true;
+  renderPlanPreview();
+  if(mode === "calp" && CAL.m === off) wkBlock().hidden = false;
+  else{ CAL.m = off; mode = "calp"; store.set("si_mode", mode); applyMode(); }
+  const toBox = () => { if(WKPREV === ev) wkBlock().scrollIntoView({behavior: "smooth", block: "start"}); };
+  toBox(); setTimeout(toBox, 400);
+}
+bindStepsHover($("wkBody"));
+$("wkClose").onclick = () => { closePlanPreview(); scrollTo({top: 0, behavior: "smooth"}); };
+$("wkEdit").onclick = () => { if(WKPREV) calEdit(WKPREV); };
+// clic sur une séance planifiée du calendrier : aperçu
 [$("calbox"), $("calbox2")].forEach(bx => bx.addEventListener("click", e => {
   if(e.target.closest(".cal-x")) return;
   const el = e.target.closest(".cal-ev:not(.done)"); if(!el) return;
-  const ev = calAllEv().find(v => String(v.id) === el.dataset.eid); if(ev) calEdit(ev);
+  const ev = calAllEv().find(v => String(v.id) === el.dataset.eid); if(ev) openPlanPreview(ev);
 }));
 // clic sur une séance réalisée du calendrier : ouverture dans l'analyse d'une séance (tous les sports) ;
 // la reconstruction de la séance se fait depuis un lien de l'analyse (vélo uniquement)
@@ -130,4 +166,3 @@ $("edfillb").onclick = edFill;
   const a = (CAL.acts || []).find(v => "a" + v.id === el.dataset.eid); if(!a) return;
   sesOpenAct(a);
 }));
-
