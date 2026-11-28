@@ -1,13 +1,25 @@
 /* FlameCadence - Player: trainer control (ERG/FE-C), finish dialogs, upload and retry pool, beeps */
 // Tacx FE-C over BLE : messages ANT+ (sync A4, longueur 9, id 4E, canal 5, 8 octets, checksum XOR). Page 0x31 = puissance cible (0,25 W), page 0x30 = résistance de base (0 % = libre)
 function fecMsg(b){ let d = null; if(b[0] === 0x05){ const q = Math.min(0xFFFF, (b[1] | b[2] << 8) * 4); d = [0x31, 255, 255, 255, 255, 255, q & 255, q >> 8]; } else if(b[0] === 0x11){ let gr = b[3] | b[4] << 8; if(gr > 32767) gr -= 65536; const raw = Math.max(0, Math.min(0xFFFF, gr + 20000)); d = [0x33, 255, 255, 255, 255, raw & 255, raw >> 8, 80]; } /* page 0x33 : pente (0,01 %, décalage −200 %) + coefficient de roulement */ else if(b[0] === 0x01 || b[0] === 0x08) d = [0x30, 255, 255, 255, 255, 255, 255, 0]; if(!d) return null; const m = [0xA4, 9, 0x4E, 5, ...d]; m.push(m.reduce((a, x) => a ^ x, 0)); return new Uint8Array(m); }
-function runCpSend(b){ const R = RUN; if(!R.cp) return; const ch = R.cp, u = R.fec ? fecMsg(b) : new Uint8Array(b); if(!u) return; const wr = () => Promise.race([ch.writeValueWithResponse ? ch.writeValueWithResponse(u) : ch.writeValue(u), new Promise((_, rej) => setTimeout(() => rej(new Error("write timeout")), 4000))]); R.cpq = (R.cpq || Promise.resolve()).then(wr).catch(e => console.warn("ERG CP", e)); } // écritures GATT sérialisées ; délai max de 4 s : une écriture bloquée ne gèle plus toute la file (plus de consigne)
+function runCpSend(b){
+  const R = RUN; if(!R.cp) return; const ch = R.cp, u = R.fec ? fecMsg(b) : new Uint8Array(b); if(!u) return;
+  const set = b[0] === 0x05 || b[0] === 0x11, id = set ? (R.cpSet = (R.cpSet || 0) + 1) : 0; // consigne (puissance / pente) : seule la plus récente compte
+  const once = () => Promise.race([ch.writeValueWithResponse ? ch.writeValueWithResponse(u) : ch.writeValue(u), new Promise((_, rej) => setTimeout(() => rej(new Error("write timeout")), 4000))]);
+  const stale = () => R.cp !== ch || (set && R.cpSet !== id); // liaison remplacée, ou consigne plus récente déjà en file
+  const wr = async () => {
+    if(stale()) return;
+    try{ await once(); return; }catch(e){ if(stale()) return; }
+    await new Promise(r => setTimeout(r, 400)); if(stale()) return; // « GATT operation already in progress » ou écriture lente (page en arrière-plan) : une nouvelle tentative
+    try{ await once(); }catch(e){ console.warn("ERG CP", e); if(set && !stale()){ R.sentW = null; R.sentG = null; } } // échec : la consigne sera renvoyée au prochain tour (avant, elle n'était rejouée qu'au bout de 5 s, et seulement si rien n'avait changé entre-temps)
+  };
+  R.cpq = (R.cpq || Promise.resolve()).then(wr).catch(e => console.warn("ERG CP", e)); // écritures GATT sérialisées ; les consignes périmées en file sont abandonnées au lieu d'être rejouées l'une après l'autre
+}
 function runErgTarget(w){ const R = RUN; if(!R.cp || !$("runErg").checked || R.paused) return; w = Math.max(0, Math.round(w)); if(R.sentW === w) return; R.sentW = w; R.sentG = null; runCpSend([0x05, w & 255, (w >> 8) & 255]); }
 // mode PENTE (FTMS 0x11 « paramètres de simulation » : vent 0, pente en 0,01 %, Crr 0,004, Cw 0,51) : remplace la cible de puissance, donc l'ERG est suspendu pendant ces étapes
 function runErgGrade(g){ const R = RUN; if(!R.cp || !$("runErg").checked || R.paused) return; const gr = Math.round(Math.max(-40, Math.min(40, g)) * 100); if(R.sentG === gr) return; R.sentG = gr; R.sentW = null; runCpSend([0x11, 0, 0, gr & 255, (gr >> 8) & 255, 40, 51]); }
 // renvoi périodique de la consigne courante (sans le filtre anti-doublon) : certains trainers retombent en mode libre si rien ne leur est envoyé pendant un moment
 function runErgRefresh(){ const R = RUN; if(!R.cp || !$("runErg").checked || R.paused) return; if(R.sentW != null) runCpSend([0x05, R.sentW & 255, (R.sentW >> 8) & 255]); else if(R.sentG != null) runCpSend([0x11, 0, 0, R.sentG & 255, (R.sentG >> 8) & 255, 40, 51]); }
-function runErgPause(pause){ const R = RUN; if(!R.cp || !$("runErg").checked) return; R.sentW = null; R.sentG = null; runCpSend(pause ? [0x08, 0x02] : [0x07]); }
+function runErgPause(pause){ const R = RUN; if(!R.cp || !$("runErg").checked) return; R.sentW = null; R.sentG = null; R.cpSet = (R.cpSet || 0) + 1; /* annule les consignes encore en file */ runCpSend(pause ? [0x08, 0x02] : [0x07]); }
 // ---- enregistrement : une mesure par seconde, uniquement avec de vraies données Bluetooth (jamais la simulation)
 function runTcx(rec, nm){
   const R = RUN, pts = rec || R.rec, iso8 = x => new Date(x).toISOString(), P = pts.filter(x => x.p != null).map(x => x.p), H = pts.filter(x => x.h != null).map(x => x.h), av = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;

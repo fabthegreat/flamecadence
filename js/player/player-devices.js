@@ -131,12 +131,12 @@ async function runPair(kind, auto){
         await ch.startNotifications();
         try{ // ERG : point de contrôle FTMS (facultatif : certains trainers n'en ont pas)
           const cp = await svc.getCharacteristic(0x2AD9);
-          cp.addEventListener("characteristicvaluechanged", e => { const v = e.target.value; if(v.byteLength < 3 || v.getUint8(0) !== 0x80) return; const op = v.getUint8(1), res = v.getUint8(2); if(res === 1) return;
+          cp.addEventListener("characteristicvaluechanged", e => { const v = e.target.value; if(v.byteLength < 3 || v.getUint8(0) !== 0x80) return; const op = v.getUint8(1), res = v.getUint8(2); if(res === 1){ if(op === 0x00 || op === 0x05 || op === 0x11) RUN.reqN = 0; return; } // succès : le budget de redemandes de contrôle est rendu (il ne s'épuisait jamais avant : après 3 pertes de contrôle dans la séance, plus aucune consigne ne passait)
             console.warn("FTMS CP refus", op, res); // seul un refus de la prise de contrôle coupe l'ERG ; l'échec d'une autre commande (ex. « démarrer » déjà actif) est toléré
             if(op === 0x00){ RUN.cp = null; $("runErgL").hidden = true; say(t("runErgNo") + " (code " + res + ")"); runErgBadge(); }
-            else if((op === 0x05 || op === 0x11) && res === 5 && (RUN.reqN = (RUN.reqN || 0) + 1) <= 3){ runCpSend([0x00]); RUN.sentW = null; RUN.sentG = null; } // contrôle perdu : on le redemande (3 fois max)
+            else if((op === 0x05 || op === 0x11) && res === 5 && (RUN.reqN = (RUN.reqN || 0) + 1) <= 3){ runCpSend([0x00]); if(!RUN.paused) runCpSend([0x07]); RUN.sentW = null; RUN.sentG = null; } // contrôle perdu : on le redemande (3 fois max)
           });
-          await cp.startNotifications(); RUN.cp = cp; RUN.cpq = null; RUN.sentW = null; $("runErgL").hidden = false; runCpSend([0x00]); if(!RUN.paused){ runCpSend([0x07]); }
+          await cp.startNotifications(); RUN.cp = cp; RUN.cpq = null; RUN.sentW = null; RUN.sentG = null; RUN.reqN = 0; $("runErgL").hidden = false; runCpSend([0x00]); if(!RUN.paused){ runCpSend([0x07]); }
         }catch(e){ console.warn("ERG indisponible", e); note = t("runErgFail", e.name + ": " + e.message); }
         try{ // cadence de repli via les tours de manivelle du Cycling Power (certains trainers ne mettent pas la cadence dans l'Indoor Bike Data)
           const pc = await (await srv.getPrimaryService("cycling_power")).getCharacteristic("cycling_power_measurement");
@@ -163,6 +163,8 @@ async function runPair(kind, auto){
 // Surveillance : détecte une liaison « fantôme » (le navigateur croit l'appareil connecté mais plus aucune donnée n'arrive, ou gatt.connected est faux sans événement) et relance la reconnexion
 function runBtWatch(){
   const R = RUN; if(!R || mode !== "run" || !R.began || !navigator.bluetooth) return; const now = Date.now();
+  if(now - (R.btw || now) > 5000){ R.btw = now; R.seen = R.seen || {}; ["trainer", "hr"].forEach(k => { if(R.dev[k]) R.seen[k] = now; }); return; } // le lecteur a été gelé (page masquée, écran éteint) : les notifications en attente n'ont pas encore été traitées, ce n'est pas une liaison morte → on laisse 15 s de grâce au lieu de déconnecter un trainer en bonne santé
+  R.btw = now;
   ["trainer", "hr"].forEach(k => {
     const d = R.dev[k]; if(!d || AUTO.manual[k]) return;
     const lost = !(d.gatt && d.gatt.connected), silent = now - ((R.seen && R.seen[k]) || now) > 15000 && now - (AUTO.stale[k] || 0) > 20000;

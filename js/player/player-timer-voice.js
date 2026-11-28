@@ -24,8 +24,9 @@ function runTmStop(){ const h = RUN.tm; RUN.tm = 0; if(h && h.terminate){ h.term
 // filet de sécurité : chaque notification Bluetooth (FC, puissance) relance l'horloge si elle a pris du retard (page masquée, minuteur gelé)
 function runPump(){ if(typeof RUN !== "undefined" && RUN && RUN.tm && Date.now() - (RUN.lt || 0) > (document.hidden ? 1100 : 2500)) runTick(); }
 function runTick(){
-  RUN.lt = Date.now();
-  if(!RUN.paused){ RUN.ergN = (RUN.ergN || 0) + 1; if(RUN.ergN % 5 === 0) runErgRefresh(); } // consigne renvoyée toutes les 5 s
+  const now0 = Date.now(), stall = RUN.lt ? now0 - RUN.lt : 0; RUN.lt = now0; // stall : temps écoulé depuis le tour précédent (long = page gelée en arrière-plan)
+  if(stall > 5000){ RUN.seen = RUN.seen || {}; ["trainer", "hr"].forEach(k => { if(RUN.dev[k]) RUN.seen[k] = now0; }); RUN.sentW = null; RUN.sentG = null; } // reprise après un gel : on force le renvoi de la consigne et on laisse aux notifications en attente le temps d'arriver avant tout verdict du chien de garde
+  if(!RUN.paused && now0 - (RUN.ergAt || 0) >= (document.hidden ? 2000 : 4000)){ RUN.ergAt = now0; runErgRefresh(); } // consigne renvoyée régulièrement (toutes les 2 s en arrière-plan, 4 s sinon) ; basé sur l'heure et non sur le nombre de tours, car les notifications Bluetooth déclenchent aussi des tours
   RUN.wdN = (RUN.wdN || 0) + 1; if(RUN.wdN % 3 === 0) runBtWatch(); // surveillance des liaisons Bluetooth
   // horloge basée sur l'heure réelle : un navigateur en arrière-plan ralentit ou gèle les minuteurs, on rattrape donc les secondes manquées
   const now = Date.now(); let n = 0;
@@ -85,7 +86,8 @@ function runTick(){
       if(L.p > 0) RUN.zs = 0; else if(!RUN.zs) RUN.zs = now;
       if(lim > 0 && RUN.zs && now - RUN.zs >= lim * 1000 && tgt > 0){ RUN.zs = 0; RUN.apz = lim; $("runPlay").click(); }
     }else RUN.zs = 0; }
-  runUI(); runSave();
+  try{ if(!RUN.paused){ if(st.g != null) runErgGrade(st.g); else runErgTarget(tgt); } }catch(e){ console.error(e); } // la consigne part AVANT l'affichage : une erreur de dessin (page masquée, élément absent) ne doit jamais empêcher le changement de puissance
+  try{ runUI(); }catch(e){ console.error(e); } runSave();
 }
 // ---- maintien en vie : un son quasi inaudible en boucle + une notification média (comme un lecteur de musique) ; Android garde alors la page active et la décharge beaucoup moins
 let RUN_AU = null, RUN_AC = null;

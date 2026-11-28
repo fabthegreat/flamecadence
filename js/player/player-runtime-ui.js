@@ -16,7 +16,7 @@ async function runWake(on){
     e.preventDefault();
   }, {passive: false});
 })();
-document.addEventListener("visibilitychange", () => { if(!document.hidden && typeof RUN !== "undefined" && RUN && mode === "run") [0, 150, 600].forEach(d => setTimeout(() => runFit(), d)); /* retour d'une autre application : la hauteur visible se stabilise avec un léger retard */ if(document.hidden) runSave(true); if(!document.hidden && typeof RUN !== "undefined" && RUN && RUN.tm) runTick(); }); // retour au premier plan : rattrapage immédiat
+document.addEventListener("visibilitychange", () => { if(!document.hidden && typeof RUN !== "undefined" && RUN && mode === "run") [0, 150, 600].forEach(d => setTimeout(() => runFit(), d)); /* retour d'une autre application : la hauteur visible se stabilise avec un léger retard */ if(document.hidden) runSave(true); if(typeof RUN !== "undefined" && RUN){ RUN.sentW = null; RUN.sentG = null; } /* masquage / retour : la consigne courante est renvoyée au trainer au prochain tour */ if(!document.hidden && typeof RUN !== "undefined" && RUN && RUN.tm) runTick(); }); // retour au premier plan : rattrapage immédiat
 // ---- reprise après rechargement : Android peut décharger la page en arrière-plan ; la séance (étape, temps, enregistrement) est sauvegardée et reprise
 const RUN_SAVE = "si_runsess";
 function runSave(force){
