@@ -91,7 +91,7 @@ function runTick(){
 }
 // ---- maintien en vie : un son quasi inaudible en boucle + une notification média (comme un lecteur de musique) ; Android garde alors la page active et la décharge beaucoup moins
 let RUN_AU = null, RUN_AC = null;
-const runKaMode = () => store.get("si_runka") || "off"; // off | mix (Web Audio, se mélange à la musique) | strong (lecteur média, met la musique en pause)
+const runKaMode = () => store.get("si_runka") || "mix"; // « mix » par défaut (Web Audio, se mélange à la musique) : sans lui, Android/Chrome gèle la page après ~5 min en arrière-plan (le minuteur s'arrête, même le Worker) et plus aucune consigne ne part vers le home trainer ; strong (lecteur média, met la musique en pause) | off
 function runKeepAlive(on){
   try{
     const m = runKaMode();
