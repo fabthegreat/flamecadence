@@ -533,7 +533,7 @@ async function sesShow(again){ // again === true : second pass once the device f
   const a = (SES.list || []).find(x => String(x.id) === $("sesSel").value), box = $("sesBox"); if(!a) return;
   store.set("si_sesid", String(a.id)); SES.cur = String(a.id); if(again !== true) SES.ai = null; document.querySelectorAll("#sesCal button[data-id]").forEach(x => x.classList.toggle("on", x.dataset.id === SES.cur)); const tok = ++SES.tok;
   // l'en-tête (nom, type, date, lien) s'affiche tout de suite et reste seul quand l'activité n'a ni puissance ni FC (ping-pong, course…)
-  const hdr = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="ses-title">${esc(a.name || actT(a.type) || a.type || "")}</h3><button type="button" class="alt small aibtn" id="sesAi"${SES.ai && SES.ai.a === a ? "" : " disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg><span>${esc(t("lastAi"))}</span></button></div><div class="hint ses-meta">${esc(actT(a.type))} · ${esc(new Date(a.start_date_local).toLocaleDateString(loc(), {weekday: "long", day: "numeric", month: "long", year: "numeric"}))} · <a href="https://intervals.icu/activities/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${esc(t("sesOpen"))}</a>${isBike(a.type) ? ` · <a href="#" data-rebuild="${esc(String(a.id))}">${esc(t("sesRebuild"))}</a>` : ""} · <a href="#" data-export="${esc(String(a.id))}" title="${esc(t("sesExpT"))}">${esc(t("sesExp"))}</a></div>`;
+  const hdr = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="ses-title">${esc(a.name || actT(a.type) || a.type || "")}</h3><button type="button" class="alt small aibtn" id="sesAi"${SES.ai && SES.ai.a === a ? "" : " disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg><span>${esc(t("lastAi"))}</span></button></div><div class="hint ses-meta">${esc(actT(a.type))} · ${esc(new Date(a.start_date_local).toLocaleDateString(loc(), {weekday: "long", day: "numeric", month: "long", year: "numeric"}))} · <a href="https://intervals.icu/activities/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${esc(t("sesOpen"))}</a>${isBike(a.type) ? ` · <a href="#" data-rebuild="${esc(String(a.id))}">${esc(t("sesRebuild"))}</a>` : ""} · <a href="#" data-export="${esc(String(a.id))}" title="${esc(t("sesExpT"))}">${esc(t("sesExp"))}</a> · <a href="#" data-strava="${esc(String(a.id))}" title="${esc(t("stvT"))}">${esc(t("stv"))}</a></div>`;
   const isSpd = /Run|Swim/.test(a.type || ""), noData = !(isSpd && a.average_speed) && !(a.icu_average_watts || a.average_watts || a.icu_weighted_avg_watts || a.average_heartrate || a.max_heartrate);
   if(again !== true){
     // affichage immédiat : les indicateurs viennent du résumé de l'activité (déjà en mémoire), le graphe est remplacé par un gabarit de même taille en attendant les flux
@@ -653,19 +653,15 @@ $("sesClose").onclick = () => { sesUnder = false; document.querySelector('[data-
 // lien « Reconstruire cette séance » de l'analyse : reconstruction dans l'aperçu (onglet « Depuis une activité »)
 $("sesBox").addEventListener("click", async e => {
   const ai = e.target.closest && e.target.closest("#sesAi"); if(ai){ const x = SES.ai; if(x) analyzeAct(x.a, x.w, x.hr, ai); return; }
+  const sv = e.target.closest && e.target.closest("[data-strava]");
+  if(sv){ e.preventDefault(); const x = (SES.list || []).find(y => String(y.id) === sv.dataset.strava); if(x) sesStrava(x, sv); return; }
   const ex = e.target.closest && e.target.closest("[data-export]"); // export FIT : fichier généré par intervals.icu (repli : fichier d'origine)
   if(ex){
     e.preventDefault(); if(ex.dataset.busy) return; const a = (SES.list || []).find(x => String(x.id) === ex.dataset.export), txt = ex.textContent; ex.dataset.busy = "1"; ex.textContent = "…";
     try{
-      const nm = ((a && a.start_date_local ? String(a.start_date_local).slice(0, 10) + " " : "") + ((a && (a.name || a.type)) || "activity")).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
       // fichier généré ici à partir des flux (puissance, FC, cadence…) : l'export d'intervals.icu n'embarque pas toujours ces courbes, et Strava n'affiche alors rien
-      let built = null; try{ built = await sesBuildFit(a); }catch(err){ console.warn("FIT", err); }
-      if(built){ saveBlob(new Blob([built], {type: "application/octet-stream"}), nm + ".fit"); ex.textContent = txt; delete ex.dataset.busy; return; }
-      let r = null;
-      for(const u of ["fit-file", "file"]){ try{ const q = await icuRaw(`https://intervals.icu/api/v1/activity/${encodeURIComponent(ex.dataset.export)}/${u}`); if(q.ok){ r = q; break; } }catch(err){} }
-      if(!r) throw new Error("export");
-      const b = await r.blob(), u8 = new Uint8Array(await b.slice(0, 2).arrayBuffer()), gz = u8[0] === 0x1f && u8[1] === 0x8b;
-      const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = nm + (gz ? ".fit.gz" : ".fit"); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000);
+      const f = await sesFitFile(a, ex.dataset.export);
+      saveBlob(f.blob, f.name);
       ex.textContent = txt;
     }catch(err){ ex.textContent = t("sesExpErr"); setTimeout(() => { ex.textContent = txt; }, 5000); }
     delete ex.dataset.busy; return;
