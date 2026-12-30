@@ -4,7 +4,7 @@ let mode = store.get("si_mode") || "lib"; // première visite : la bibliothèque
 if(mode === "ses") mode = "calp"; // l'analyse d'une séance s'ouvre maintenant sous le calendrier (plus d'onglet dédié)
 let WKPREV = null; // séance planifiée affichée en aperçu sous le calendrier
 let sesUnder = false; // analyse de séance affichée sous le calendrier (après un clic sur une séance réalisée)
-const GRP = {gen: ["lib", "edit", "ai", "imp", "act", "plan", "shift"], ana: ["per", "cmp", "exp", "chat"], cal: ["calp"], run: ["run"]}, curGrp = () => GRP.ana.includes(mode) ? "ana" : GRP.cal.includes(mode) ? "cal" : GRP.run.includes(mode) ? "run" : "gen";
+const GRP = {gen: ["lib", "edit", "ai", "imp", "pplan", "act", "plan", "shift"], ana: ["per", "cmp", "exp", "chat"], cal: ["calp"], run: ["run"]}, curGrp = () => GRP.ana.includes(mode) ? "ana" : GRP.cal.includes(mode) ? "cal" : GRP.run.includes(mode) ? "run" : "gen";
 const betaRunOn = () => store.get("si_beta_run") === "1";
 // téléphone : le lecteur est prioritaire à l'ouverture — seuls le logo et le lecteur sont affichés, un bouton ramène au menu complet (pour la durée de la session)
 const pmCan = () => matchMedia("(max-width:560px)").matches && betaRunOn();
@@ -260,6 +260,7 @@ function applyMode(){
   document.querySelector('[data-block="lib"]').hidden = mode !== "lib";
   if(mode === "lib" && (LIBF !== curFtp() || LIBFK !== ($("libform").checked ? feelEff() : ""))) renderLibrary();
   document.querySelector('[data-block="imp"]').hidden = mode !== "imp"; if(mode === "imp") impHistRender();
+  document.querySelector('[data-block="pplan"]').hidden = mode !== "pplan"; if(mode === "pplan" && typeof ppInit === "function") ppInit();
   document.querySelector('[data-block="act"]').hidden = mode !== "act";
   document.querySelector('[data-block="cmp"]').hidden = mode !== "cmp";
   document.querySelector('[data-block="exp"]').hidden = mode !== "exp";
