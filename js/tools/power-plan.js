@@ -31,10 +31,13 @@ Object.assign(T, {
   ppOk: ["Route loaded: {0} km, {1} m D+, {2} sections.", "Parcours chargé : {0} km, {1} m D+, {2} tronçons."],
   ppOkBuild: ["Workout built from the route ({0} steps).", "Séance créée depuis le parcours ({0} étapes)."],
   ppNoFile: ["Could not read this GPX (needs GPS points with elevation).", "GPX illisible (il faut des points GPS avec altitude)."],
+  ppMapLbl: ["Route preview", "Aperçu du parcours"],
+  ppProLbl: ["Elevation profile (coloured by power target)", "Profil altimétrique (coloré par cible de puissance)"],
+  ppFeedMk: ["Feed", "Ravitaillement"],
   ppCopied: ["Fueling plan copied.", "Plan de ravitaillement copié."],
   ppShort: ["Under 1 h: no carbs needed, water only.", "Moins d'1 h : pas de glucides nécessaires, seulement de l'eau."]
 });
-const PPLAN = { P: null, name: "", plan: null };
+const PPLAN = { P: null, co: null, name: "", plan: null };
 const PP_BIKE = { road: { crr: 0.004, cda: 0.32 }, gravel: { crr: 0.008, cda: 0.40 }, mtb: { crr: 0.014, cda: 0.50 } };
 // base en % de FTP par pente, plafond de puissance normalisée, glucides/h selon l'objectif ; les bosses longues sont plafonnées par PP_GOAL.*.climb [minutes, % FTP]
 const PP_GOAL = {
@@ -73,7 +76,7 @@ function ppCells(P){
   for(let k = 0; k < n; k++){
     const a = S[Math.max(0, k - 1)], b = S[Math.min(n, k + 2)], g = Math.max(-18, Math.min(25, (b - a) / (3 * STEP) * 100));
     if(g > 0) gain += g * STEP / 100;
-    cells.push({ km: (k + 1) * STEP / 1000, g, pct: 0, w: 0, v: 0, dt: 0, t: 0 });
+    cells.push({ km: (k + 1) * STEP / 1000, g, e: S[k], pct: 0, w: 0, v: 0, dt: 0, t: 0 });
   }
   return { cells, km: tot / 1000, gain };
 }
@@ -180,6 +183,49 @@ function ppFuelText(plan){
   L.push("", t("ppHeadTot", plan.fuel.total, plan.fuel.rows.length));
   return L.join("\n");
 }
+// aperçu du parcours sur imagerie satellite (tuiles Esri World Imagery, même source que la carte du lecteur)
+function ppMerc(lat, lon, z){ const n = 256 * Math.pow(2, z), r = lat * Math.PI / 180; return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; }
+function ppMapSvg(co, W, H){
+  if(!co || co.length < 2) return "";
+  const q = co.map(p => ppMerc(p[0], p[1], 20)), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let z = Math.floor(20 - Math.log2(Math.max((x1 - x0) / (W - 90), (y1 - y0) / (H - 90), 1e-6))); z = Math.max(4, Math.min(17, z));
+  const k = Math.pow(2, z - 20), ox = (x0 + x1) / 2 * k - W / 2, oy = (y0 + y1) / 2 * k - H / 2, n = Math.pow(2, z);
+  let im = "";
+  for(let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) for(let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++){
+    if(ty < 0 || ty >= n) continue; im += `<image href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${((tx % n) + n) % n}" x="${(tx * 256 - ox).toFixed(1)}" y="${(ty * 256 - oy).toFixed(1)}" width="256" height="256"/>`;
+  }
+  const pt = q.map(p => [p[0] * k - ox, p[1] * k - oy]), d = pt.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(""), e = pt[pt.length - 1];
+  return `<div style="margin:14px 0 4px"><div class="hint" style="margin-bottom:6px">${esc(t("ppMapLbl"))}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t("ppMapLbl"))}" style="width:100%;height:auto;border-radius:10px;display:block;background:#0b1622">${im}<path d="${d}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" style="stroke:var(--acc,#ff9d00)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="7" fill="#ef4444" stroke="#fff" stroke-width="3"/><circle cx="${pt[0][0].toFixed(1)}" cy="${pt[0][1].toFixed(1)}" r="8" fill="#fff" style="stroke:var(--acc,#ff9d00)" stroke-width="4"/><text x="${W - 8}" y="${H - 8}" text-anchor="end" font-size="13" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-family="sans-serif">Imagery © Esri</text></svg></div>`;
+}
+// profil altimétrique : tranches colorées par cible de puissance, repères de distance et points de ravitaillement
+function ppProfColor(pct){ return pct <= 52 ? "#8b9bb4" : pct <= 72 ? "#38bdf8" : pct <= 86 ? "#4ade80" : "#fb923c"; }
+function ppProfileSvg(p, W, H){
+  const cells = p.cells; if(!cells.length) return "";
+  const es = cells.map(c => c.e), eMin = Math.min(...es), eMax = Math.max(...es), pad = Math.max(10, (eMax - eMin) * 0.08);
+  const lo = eMin - pad, hi = eMax + pad, kW = 44, kH = 26, w = W - kW - 14, h = H - kH - 18;
+  const X = km => kW + km / p.km * w, Y = e => 10 + (1 - (e - lo) / (hi - lo)) * h;
+  const e0 = Y(cells[0].e), e1 = Y(cells[cells.length - 1].e);
+  let bars = "";
+  const base = (10 + h).toFixed(1);
+  cells.forEach(c => {
+    const x = X(c.km - 0.1).toFixed(1), eT = Y(c.e).toFixed(1);
+    bars += `<path d="M${x} ${base} L${x} ${eT} L${X(c.km).toFixed(1)} ${eT} L${X(c.km).toFixed(1)} ${base} Z" fill="${ppProfColor(c.pct)}" stroke="none"/>`;
+  });
+  const line = cells.map((c, i) => (i ? "L" : "M") + X(c.km).toFixed(1) + " " + Y(c.e).toFixed(1)).join("");
+  let axis = "";
+  const stepKm = p.km > 140 ? 20 : p.km > 60 ? 10 : p.km > 25 ? 5 : 2;
+  for(let km = stepKm; km < p.km - stepKm * 0.4; km += stepKm) axis += `<text x="${X(km).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mut,#8b96a5)" font-family="sans-serif">${km.toFixed(0)}</text>`;
+  axis += `<text x="${(kW + w).toFixed(1)}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--mut,#8b96a5)" font-family="sans-serif">km</text>`;
+  const mid = (lo + hi) / 2;
+  axis += `<text x="${(kW - 6).toFixed(1)}" y="${(Y(mid) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut,#8b96a5)" font-family="sans-serif">${Math.round(mid)}</text>`;
+  let feed = "";
+  (p.fuel ? p.fuel.rows : []).forEach(r => {
+    const x = X(r.km).toFixed(1);
+    feed += `<g><title>${esc(t("ppFeedMk"))} ${ppClock(r.t)} · ${Math.round(r.g)} g</title><circle cx="${x}" cy="16" r="5" fill="#f59e0b" stroke="#000" stroke-opacity=".45" stroke-width="1.5"/><text x="${x}" y="9" text-anchor="middle" font-size="10" fill="var(--mut,#8b96a5)" font-family="sans-serif">${ppClock(r.t)}</text></g>`;
+  });
+  return `<div style="margin:14px 0 4px"><div class="hint" style="margin-bottom:6px">${esc(t("ppProLbl"))}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("ppProLbl"))}" style="width:100%;height:auto;border-radius:10px;display:block;background:var(--bg2,#141b25)">${bars}<path d="${line}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".85"/><circle cx="${X(cells[0].km - 0.1).toFixed(1)}" cy="${e0.toFixed(1)}" r="3.5" fill="#fff"/><circle cx="${X(p.km).toFixed(1)}" cy="${e1.toFixed(1)}" r="4" fill="#ef4444"/>${feed}${axis}</svg></div>`;
+}
 function ppLoad(){
   if(!PPLAN.P) return;
   const ftp = Math.round(parseFloat(String($("ppFtp").value).replace(",", "."))), kg = Math.round(parseFloat(String($("ppKg").value).replace(",", ".")));
@@ -202,6 +248,8 @@ function ppRender(){
     `<div class="hint" style="margin-top:8px">${esc(t("ppHeadTot", p.fuel.total, p.fuel.rows.length))}</div>`;
   box.innerHTML = `
     <div style="font-size:1.05rem;font-weight:600;margin:16px 0 6px">${esc(PPLAN.name || t("ppTitle"))}</div>
+    ${ppMapSvg(PPLAN.co, 820, 400)}
+    ${ppProfileSvg(p, 820, 210)}
     <div class="hint">${esc(t("ppSum", p.km.toFixed(1), p.gain, ppFmt(p.time), p.np, Math.round(p.np / parseFloat($("ppFtp").value) * 100), p.kj))}</div>
     ${hr(esc(t("ppSegT")), esc(t("ppHeadTarget")))}${seg}
     <div style="margin-top:16px">${fuel}</div>
@@ -247,6 +295,7 @@ $("ppIn").onchange = async () => {
   if(!f) return;
   try{
     PPLAN.P = ppPoints(await f.text());
+    PPLAN.co = gpxCoords(PPLAN.P);
     ppInit(); ppLoad();
     if(PPLAN.plan) say("ppOk", "ok", PPLAN.plan.km.toFixed(1), PPLAN.plan.gain, PPLAN.plan.steps.length);
   }catch(e){ say("ppNoFile", "err"); }
