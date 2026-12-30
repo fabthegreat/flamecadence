@@ -32,6 +32,7 @@ Object.assign(T, {
   ppOkBuild: ["Workout built from the route ({0} steps).", "Séance créée depuis le parcours ({0} étapes)."],
   ppNoFile: ["Could not read this GPX (needs GPS points with elevation).", "GPX illisible (il faut des points GPS avec altitude)."],
   ppMapLbl: ["Route preview", "Aperçu du parcours"],
+  ppFoldMap: ["Map & elevation profile", "Carte & profil"],
   ppProLbl: ["Elevation profile (coloured by power target)", "Profil altimétrique (coloré par cible de puissance)"],
   ppFeedMk: ["Feed", "Ravitaillement"],
   ppPos: ["📍 km {0} · {1} m · {2} % · target {3} W ({4} % FTP) · at {5} · {6} to go", "📍 km {0} · {1} m · {2} % · cible {3} W ({4} % FTP) · à {5} · {6} restants"],
@@ -41,7 +42,7 @@ Object.assign(T, {
   ppCopied: ["Fueling plan copied.", "Plan de ravitaillement copié."],
   ppShort: ["Under 1 h: no carbs needed, water only.", "Moins d'1 h : pas de glucides nécessaires, seulement de l'eau."]
 });
-const PPLAN = { P: null, co: null, mk: null, name: "", plan: null, pos: null, mapPix: null, mapView: null, profView: null };
+const PPLAN = { P: null, co: null, mk: null, name: "", plan: null, pos: null, mapPix: null, mapView: null, profView: null, fold: {} };
 const PP_BIKE = { road: { crr: 0.004, cda: 0.32 }, gravel: { crr: 0.008, cda: 0.40 }, mtb: { crr: 0.014, cda: 0.50 } };
 // base en % de FTP par pente, plafond de puissance normalisée, glucides/h selon l'objectif ; les bosses longues sont plafonnées par PP_GOAL.*.climb [minutes, % FTP]
 const PP_GOAL = {
@@ -202,7 +203,7 @@ function ppMapSvg(co, W, H){
   const pt = q.map(p => [p[0] * k - ox, p[1] * k - oy]), d = pt.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(""), e = pt[pt.length - 1];
   PPLAN.mapView = { W, H };
   PPLAN.mapPix = (PPLAN.mk || []).map(m => { const q2 = ppMerc(m.lat, m.lon, 20); return { km: m.km, x: q2[0] * k - ox, y: q2[1] * k - oy }; });
-  return `<div style="margin:14px 0 4px"><div class="hint" style="margin-bottom:6px">${esc(t("ppMapLbl"))}</div><svg id="ppMapSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t("ppMapLbl"))}" style="width:100%;height:auto;border-radius:10px;display:block;background:#0b1622;cursor:crosshair">${im}<path d="${d}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" style="stroke:var(--acc,#ff9d00)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="7" fill="#ef4444" stroke="#fff" stroke-width="3"/><circle cx="${pt[0][0].toFixed(1)}" cy="${pt[0][1].toFixed(1)}" r="8" fill="#fff" style="stroke:var(--acc,#ff9d00)" stroke-width="4"/><circle id="ppMapDot" cx="${pt[0][0].toFixed(1)}" cy="${pt[0][1].toFixed(1)}" r="9" fill="#fff" stroke="#ef4444" stroke-width="4" visibility="hidden"/><text x="${W - 8}" y="${H - 8}" text-anchor="end" font-size="13" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-family="sans-serif">Imagery © Esri</text></svg></div>`;
+  return `<div style="margin:14px 0 4px"><svg id="ppMapSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t("ppMapLbl"))}" style="width:100%;height:auto;border-radius:10px;display:block;background:#0b1622;cursor:crosshair">${im}<path d="${d}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" style="stroke:var(--acc,#ff9d00)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="7" fill="#ef4444" stroke="#fff" stroke-width="3"/><circle cx="${pt[0][0].toFixed(1)}" cy="${pt[0][1].toFixed(1)}" r="8" fill="#fff" style="stroke:var(--acc,#ff9d00)" stroke-width="4"/><circle id="ppMapDot" cx="${pt[0][0].toFixed(1)}" cy="${pt[0][1].toFixed(1)}" r="9" fill="#fff" stroke="#ef4444" stroke-width="4" visibility="hidden"/><text x="${W - 8}" y="${H - 8}" text-anchor="end" font-size="13" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-family="sans-serif">Imagery © Esri</text></svg></div>`;
 }
 // profil altimétrique : tranches colorées par cible de puissance, repères de distance et points de ravitaillement
 function ppProfColor(pct){ return pct <= 52 ? "#8b9bb4" : pct <= 72 ? "#38bdf8" : pct <= 86 ? "#4ade80" : "#fb923c"; }
@@ -231,7 +232,7 @@ function ppProfileSvg(p, W, H){
     const x = X(r.km).toFixed(1);
     feed += `<g><title>${esc(t("ppFeedMk"))} ${ppClock(r.t)} · ${Math.round(r.g)} g</title><circle cx="${x}" cy="16" r="5" fill="#f59e0b" stroke="#000" stroke-opacity=".45" stroke-width="1.5"/><text x="${x}" y="9" text-anchor="middle" font-size="10" fill="var(--mut,#8b96a5)" font-family="sans-serif">${ppClock(r.t)}</text></g>`;
   });
-  return `<div style="margin:14px 0 4px"><div class="hint" style="margin-bottom:6px">${esc(t("ppProLbl"))}</div><svg id="ppProfSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("ppProLbl"))}" style="width:100%;height:auto;border-radius:10px;display:block;background:var(--bg2,#141b25);cursor:crosshair">${bars}<path d="${line}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".85"/><circle cx="${X(cells[0].km - 0.1).toFixed(1)}" cy="${e0.toFixed(1)}" r="3.5" fill="#fff"/><circle cx="${X(p.km).toFixed(1)}" cy="${e1.toFixed(1)}" r="4" fill="#ef4444"/>${feed}${axis}<g id="ppHovG" visibility="hidden"><line id="ppHovL" x1="0" x2="0" y1="10" y2="${(10 + h).toFixed(1)}" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="3 3"/><circle id="ppHovD" cx="0" cy="0" r="4.5" fill="#fff" stroke="#000" stroke-opacity=".4" stroke-width="1.5"/></g><g id="ppPosG" visibility="hidden"><line id="ppPosL" x1="0" x2="0" y1="10" y2="${(10 + h).toFixed(1)}" stroke="var(--acc,#ff9d00)" stroke-width="1.6"/><circle id="ppPosD" cx="0" cy="0" r="5.5" fill="var(--acc,#ff9d00)" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/></g></svg><div class="hint" id="ppRO" style="margin-top:6px;min-height:1.2em">${esc(t("ppPosHint"))}</div></div>`;
+  return `<div style="margin:14px 0 4px"><svg id="ppProfSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("ppProLbl"))}" style="width:100%;height:auto;border-radius:10px;display:block;background:var(--bg2,#141b25);cursor:crosshair">${bars}<path d="${line}" fill="none" stroke="#fff" stroke-width="1.6" stroke-opacity=".85"/><circle cx="${X(cells[0].km - 0.1).toFixed(1)}" cy="${e0.toFixed(1)}" r="3.5" fill="#fff"/><circle cx="${X(p.km).toFixed(1)}" cy="${e1.toFixed(1)}" r="4" fill="#ef4444"/>${feed}${axis}<g id="ppHovG" visibility="hidden"><line id="ppHovL" x1="0" x2="0" y1="10" y2="${(10 + h).toFixed(1)}" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="3 3"/><circle id="ppHovD" cx="0" cy="0" r="4.5" fill="#fff" stroke="#000" stroke-opacity=".4" stroke-width="1.5"/></g><g id="ppPosG" visibility="hidden"><line id="ppPosL" x1="0" x2="0" y1="10" y2="${(10 + h).toFixed(1)}" stroke="var(--acc,#ff9d00)" stroke-width="1.6"/><circle id="ppPosD" cx="0" cy="0" r="5.5" fill="var(--acc,#ff9d00)" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/></g></svg><div class="hint" id="ppRO" style="margin-top:6px;min-height:1.2em">${esc(t("ppPosHint"))}</div></div>`;
 }
 // curseur de position : points échantillonnés (≤ 600) avec leur kilomètre cumulé, pour placer le point sur la carte
 function ppSamples(P){
@@ -324,6 +325,22 @@ function ppLoad(){
   PPLAN.plan = ppPlan(PPLAN.P, { ftp, kg, goal: $("ppGoal").value, bike: $("ppBikeSel").value });
   ppRender();
 }
+// sections repliables (carte+profil, tronçons, ravitaillement) : l'état est gardé dans PPLAN.fold et survit aux regénérations
+function ppFold(id, label, right, body){
+  const open = !PPLAN.fold[id];
+  return `<button type="button" id="${id}H" aria-expanded="${open}" style="display:flex;width:100%;align-items:baseline;gap:6px;background:none;border:none;border-bottom:1px solid var(--line);color:inherit;font:inherit;font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:6px 0;cursor:pointer;margin-top:14px"><span id="${id}A" style="display:inline-block;width:12px;text-align:center;font-size:.7rem">${open ? "\u25be" : "\u25b8"}</span><span style="flex:1;text-align:left">${label}</span><span style="font-weight:400">${right || ""}</span></button><div id="${id}B"${open ? "" : " hidden"}>${body}</div>`;
+}
+function ppFoldWire(){
+  ["ppFoldMap", "ppFoldSeg", "ppFoldFuel"].forEach(id => {
+    const h = ppGet(id + "H"); if(!h) return;
+    h.onclick = () => {
+      PPLAN.fold[id] = !PPLAN.fold[id];
+      const open = !PPLAN.fold[id];
+      $(id + "B").hidden = !open; $(id + "A").textContent = open ? "\u25be" : "\u25b8";
+      h.setAttribute("aria-expanded", String(open));
+    };
+  });
+}
 function ppRender(){
   const p = PPLAN.plan, box = $("ppOut");
   if(!p){ box.hidden = true; return; }
@@ -333,17 +350,16 @@ function ppRender(){
     `<span>${s.km0.toFixed(1)}–${s.km1.toFixed(1)} km</span> <span class="hint">${(s.gs / s.m).toFixed(1)} %</span>`,
     `${s.pct} % · ${Math.round(s.pct / 100 * ($("ppFtp").value || 0))} W <span class="hint">${ppFmt(s.d)}</span>`, i === p.steps.length - 1)).join("");
   const fuel = !p.fuel ? `<div class="hint">${esc(t("ppShort"))}</div>` :
-    hr(esc(t("ppFuelT"))) + `<div class="hint" style="margin:8px 0 4px">${esc(t("ppFuelRate", p.fuel.carb, p.fuel.fluid, p.fuel.na))}</div>` +
+    `<div class="hint" style="margin:8px 0 4px">${esc(t("ppFuelRate", p.fuel.carb, p.fuel.fluid, p.fuel.na))}</div>` +
     hr(esc(t("ppHeadAt")) + " · " + esc(t("ppHeadCarbs")), esc(t("ppHeadTake")) + " / " + esc(t("ppHeadDrink"))) +
     p.fuel.rows.map((r, i) => row(`${ppClock(r.t)} <span class="hint">${r.km.toFixed(1)} km</span>`, `${esc(t(r.item, r.g))} <span class="hint">~${r.ml} ml · ${Math.round(r.acc)} g</span>`, i === p.fuel.rows.length - 1)).join("") +
     `<div class="hint" style="margin-top:8px">${esc(t("ppHeadTot", p.fuel.total, p.fuel.rows.length))}</div>`;
   box.innerHTML = `
     <div style="font-size:1.05rem;font-weight:600;margin:16px 0 6px">${esc(PPLAN.name || t("ppTitle"))}</div>
-    ${ppMapSvg(PPLAN.co, 820, 400)}
-    ${ppProfileSvg(p, 820, 210)}
+    ${ppFold("ppFoldMap", esc(t("ppFoldMap")), "", ppMapSvg(PPLAN.co, 820, 400) + ppProfileSvg(p, 820, 210))}
     <div class="hint">${esc(t("ppSum", p.km.toFixed(1), p.gain, ppFmt(p.time), p.np, Math.round(p.np / parseFloat($("ppFtp").value) * 100), p.kj))}</div>
-    ${hr(esc(t("ppSegT")), esc(t("ppHeadTarget")))}${seg}
-    <div style="margin-top:16px">${fuel}</div>
+    ${ppFold("ppFoldSeg", esc(t("ppSegT")), esc(t("ppHeadTarget")), `<div>${seg}</div>`)}
+    <div style="margin-top:16px">${ppFold("ppFoldFuel", esc(t("ppFuelT")), "", fuel)}</div>
     <div class="actions" style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" id="ppBuild">${esc(t("ppBuild"))}</button>
       <button type="button" id="ppFit">${esc(t("ppFit"))}</button>
@@ -351,6 +367,7 @@ function ppRender(){
     </div>
     <p class="hint" style="margin-top:10px">${esc(t("ppEdge"))}</p>`;
   box.hidden = false;
+  ppFoldWire();
   ppWire();
   $("ppBuild").onclick = () => {
     const steps = ppFillEditor();
