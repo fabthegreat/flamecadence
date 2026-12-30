@@ -242,7 +242,7 @@ function ppSamples(P){
   }
   return out;
 }
-const ppEl = id => document.getElementById(id);
+const ppGet = id => document.getElementById(id); // « ppEl » existe déjà dans l’éditeur de plan : nom distinct
 function ppCellAt(km){
   const cells = PPLAN.plan.cells, i = Math.max(0, Math.min(cells.length - 1, Math.round(km / 0.1) - 1));
   return cells[i];
@@ -256,42 +256,42 @@ function ppPosSet(km){
   if(!p || !pv || !(km >= 0) || km > p.km) return;
   PPLAN.pos = km;
   const c = ppCellAt(km), X = k => pv.kW + k / pv.km * pv.w, Y = e => 10 + (1 - (e - pv.lo) / (pv.hi - pv.lo)) * pv.h, x = X(km).toFixed(1);
-  const g = ppEl("ppPosG"); if(!g) return;
+  const g = ppGet("ppPosG"); if(!g) return;
   g.setAttribute("visibility", "visible");
-  const l = ppEl("ppPosL"), d = ppEl("ppPosD");
+  const l = ppGet("ppPosL"), d = ppGet("ppPosD");
   l.setAttribute("x1", x); l.setAttribute("x2", x);
   d.setAttribute("cx", x); d.setAttribute("cy", Y(c.e).toFixed(1));
-  const pix = (PPLAN.mapPix || []), mv = PPLAN.mapView, dot = ppEl("ppMapDot");
+  const pix = (PPLAN.mapPix || []), mv = PPLAN.mapView, dot = ppGet("ppMapDot");
   if(dot && pix.length){
     let b = pix[0], bd = 1e18;
     pix.forEach(q => { const dd = Math.abs(q.km - km); if(dd < bd){ bd = dd; b = q; } });
     dot.setAttribute("visibility", "visible");
     dot.setAttribute("cx", b.x.toFixed(1)); dot.setAttribute("cy", b.y.toFixed(1));
   }
-  const ro = ppEl("ppRO"); if(ro) ro.innerHTML = esc(ppInfo(c));
+  const ro = ppGet("ppRO"); if(ro) ro.innerHTML = esc(ppInfo(c));
 }
 function ppHover(km){
   const p = PPLAN.plan, pv = PPLAN.profView;
   if(!p || !pv || !(km >= 0) || km > p.km) return;
   const c = ppCellAt(km), X = k => pv.kW + k / pv.km * pv.w, Y = e => 10 + (1 - (e - pv.lo) / (pv.hi - pv.lo)) * pv.h, x = X(km).toFixed(1);
-  const g = ppEl("ppHovG");
+  const g = ppGet("ppHovG");
   if(g){
     g.setAttribute("visibility", "visible");
-    const l = ppEl("ppHovL"), d = ppEl("ppHovD");
+    const l = ppGet("ppHovL"), d = ppGet("ppHovD");
     l.setAttribute("x1", x); l.setAttribute("x2", x);
     d.setAttribute("cx", x); d.setAttribute("cy", Y(c.e).toFixed(1));
   }
-  const ro = ppEl("ppRO"); if(ro) ro.innerHTML = esc(ppInfo(c));
+  const ro = ppGet("ppRO"); if(ro) ro.innerHTML = esc(ppInfo(c));
 }
 function ppHoverEnd(){
-  const g = ppEl("ppHovG"); if(g) g.setAttribute("visibility", "hidden");
-  const ro = ppEl("ppRO"); if(!ro) return;
+  const g = ppGet("ppHovG"); if(g) g.setAttribute("visibility", "hidden");
+  const ro = ppGet("ppRO"); if(!ro) return;
   if(PPLAN.pos != null) ppPosSet(PPLAN.pos);
   else ro.innerHTML = esc(t("ppPosHint"));
 }
 // câblage : survol du profil = lecture (puissance proposée…) ; clic ou glisse sur le profil ou la carte = curseur de position
 function ppWire(){
-  const prof = ppEl("ppProfSvg"), map = ppEl("ppMapSvg");
+  const prof = ppGet("ppProfSvg"), map = ppGet("ppMapSvg");
   const kmFromProf = e => {
     const pv = PPLAN.profView, r = prof.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * pv.W;
     return Math.max(0, Math.min(pv.km, (x - pv.kW) / pv.w * pv.km));
@@ -394,3 +394,4 @@ $("ppIn").onchange = async () => {
 };
 ["ppFtp", "ppKg"].forEach(id => $(id).addEventListener("input", () => { if(PPLAN.P) ppLoad(); }));
 ["ppGoal", "ppBikeSel"].forEach(id => $(id).addEventListener("change", () => { if(PPLAN.P) ppLoad(); }));
+
