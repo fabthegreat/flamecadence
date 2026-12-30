@@ -16,6 +16,7 @@ Fire up your next workout. FlameCadence is a free, open-source, browser-based in
 - **Training plans**: generate a multi-week plan (algorithmic or AI) from a goal, weekly schedule and session constraints, then edit any planned workout.
 - **Planning shift and periods**: move planned sessions in bulk, review training periods.
 - **Session analysis**: completed activities open under the calendar with detailed analysis.
+- **Route power plan**: load a GPX route, get power targets per section from your FTP (pacing normalised to a sustainable NP for your objective), export a `.fit` workout for live targets on a Garmin Edge, and follow a time-based fueling schedule matched to the route (carbs, fluid, sodium).
 
 ### Ride indoors
 - **Player**: run a session with a live power / heart-rate / cadence HUD, workout profile, timer, map and climb physics.
