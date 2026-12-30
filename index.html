@@ -660,3 +660,194 @@
 <section id="prev" data-block="prev" hidden>
 <div class="phead">
 <h2 data-i="preview"></h2>
+<button class="alt small icon danger" id="trash" type="button" data-ia="title:delPrev;aria-label:delPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button>
+</div>
+<div id="planedbar" class="hint" hidden><span id="planedtxt"></span><button class="alt small" id="planedx" type="button" data-i="pEdCancel"></button></div>
+<div id="chart" class="chart"></div>
+<p class="hint" id="srcact" hidden><a id="srcactl" href="#" target="_blank" rel="noopener" data-i="srcAct"></a></p>
+<p class="hint" data-i="dragHint"></p>
+<div id="explain" class="explain" hidden></div>
+<div class="row">
+<div><label for="name" data-i="name"></label><input id="name"></div>
+<div><label data-i="date"></label><input type="hidden" id="date"><button type="button" class="alt" id="datebtn" style="display:block;width:100%;margin:0;text-align:left"></button></div>
+</div>
+<div class="row">
+<div><label for="shrinksel" data-i="shrinkLbl"></label>
+<select id="shrinksel"><option value="30">30'</option><option value="45">45'</option><option value="60">1h</option><option value="75">1h15</option><option value="90">1h30</option><option value="105">1h45</option><option value="120">2h</option></select></div>
+<div><label>&nbsp;</label><button class="alt small" id="shrinkbtn" type="button" data-i="shrinkBtn"></button></div>
+</div>
+<div class="row">
+<div><label for="stairsel" data-i="stairLbl"></label>
+<select id="stairsel"><option value="30">30 s</option><option value="60" selected>1 min</option><option value="120">2 min</option></select></div>
+<div><label>&nbsp;</label><button class="alt small" id="stairbtn" type="button" data-i="stairBtn"></button></div>
+</div>
+<div class="row">
+<div><label data-i="intensLbl"></label>
+<div style="display:flex;gap:8px"><button class="alt small" id="minus5" type="button" data-i="easier"></button><button class="alt small" id="plus5" type="button" data-i="harder"></button></div></div>
+<div><label>&nbsp;</label><button class="alt small" id="undoBtn" type="button" data-i="undo" hidden></button></div>
+</div>
+<details class="fold" id="descDet"><summary data-i="descLbl"></summary>
+<textarea id="desc"></textarea></details>
+<div class="actions" style="margin-top:14px"><button id="send" type="button" data-i="send"></button><button id="plsave" type="button" data-i="pEdSave" hidden></button>
+<button class="alt small" id="expdl" type="button" data-i="exportBtn"></button>
+<button class="alt small" id="toplayer" type="button" hidden></button></div>
+</section>
+
+
+</div>
+<aside class="col">
+
+<div class="wtabs" id="wtabs" role="tablist" data-ia="aria-label:widgetsLbl" hidden>
+<button type="button" role="tab" data-wt="agenda" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-i="wtAgenda"></span></button>
+<button type="button" role="tab" data-wt="form" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i="wtForm"></span></button>
+<button type="button" role="tab" data-wt="ana" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="wtAna"></span></button>
+</div>
+
+<section data-block="cal">
+<div class="phead"><h2 data-i="calT"></h2>
+<button class="alt small icon" id="calprev" type="button" data-ia="title:lPrev;aria-label:lPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<span id="calmonth" class="badge" style="margin:0 4px;min-width:110px;text-align:center"></span>
+<button class="alt small icon" id="calnext" type="button" data-ia="title:lNext;aria-label:lNext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+<button class="alt small" id="caltoday" type="button" data-i="today"></button>
+<button class="alt small icon" id="rcal" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+<button class="alt small icon" id="calmax" type="button" aria-pressed="false" data-ia="title:calMax;aria-label:calMax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+<a class="alt small icon ext" id="lkCal" target="_blank" rel="noopener" data-ia="title:extT;aria-label:extT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a></div>
+<div id="calbox"></div>
+<div id="calsum" class="calsum"></div>
+</section>
+
+<section data-block="next">
+<div class="phead"><h2 data-i="nextT"></h2>
+<button class="alt small" id="nextedit" type="button" data-i="nextEdit" hidden></button>
+<button class="alt small icon" id="rnext" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+<a class="alt small icon ext" id="lkNext" target="_blank" rel="noopener" data-ia="title:extT;aria-label:extT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a></div>
+<div id="nextbox"></div>
+</section>
+
+<section data-block="fit">
+<div class="phead"><h2 data-i="fitT"></h2>
+<button class="alt small icon" id="rfit" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+<a class="alt small icon ext" id="lkFit" target="_blank" rel="noopener" data-ia="title:extT;aria-label:extT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a>
+<select id="fper" data-ia="aria-label:fitPer"><option value="30" data-i="p1m"></option><option value="60" data-i="p2m" selected></option><option value="90" data-i="p3m"></option><option value="180" data-i="p6m"></option><option value="365" data-i="p1y"></option></select></div>
+<div id="fitbox"></div>
+</section>
+
+<section data-block="last">
+<div class="phead"><h2 data-i="lastW"></h2>
+<span class="seg"><button class="alt small icon" id="lprev" type="button" data-ia="title:lPrev;aria-label:lPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="alt small icon" id="lnext" type="button" data-ia="title:lNext;aria-label:lNext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></span>
+<button class="alt small aibtn" id="lastai" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg><span data-i="lastAi"></span></button>
+<button class="alt small icon" id="rlast" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+<a class="alt small icon ext" id="lkLast" target="_blank" rel="noopener" data-ia="title:extT;aria-label:extT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a></div>
+<div id="lastbox"></div>
+</section>
+
+<section data-block="load">
+<div class="phead"><h2 data-i="load2"></h2><button class="alt small icon" id="rload" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+<a class="alt small icon ext" id="lkLoad" target="_blank" rel="noopener" data-ia="title:extT;aria-label:extT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a></div>
+<div id="loadbox"></div>
+<div id="loadcap" class="hint"></div>
+</section>
+
+<section data-block="best">
+<div class="phead"><h2 data-i="best"></h2>
+<select id="bkind"><option value="VirtualRide" data-i="indoor"></option><option value="Ride" data-i="outdoor"></option></select>
+<select id="bper"><option value="42d" data-i="per6"></option><option value="84d" data-i="per12"></option><option value="1y" data-i="per1y"></option></select>
+<button class="alt small icon" id="rbest" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+<a class="alt small icon ext" id="lkBest" target="_blank" rel="noopener" data-ia="title:extT;aria-label:extT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a></div>
+<div id="bestbox" class="tbl"></div>
+</section>
+
+<section data-block="wx">
+<div class="phead"><h2 data-i="wxT"></h2><button class="alt small icon" id="rwx" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></div>
+<div id="wxbox"></div>
+<div id="wxcap" class="hint"></div>
+</section>
+
+<section data-block="climb" hidden>
+<div class="phead"><h2 data-i="clbT"></h2><button class="alt small icon" id="rclb" type="button" data-ia="title:clbNew;aria-label:clbNew"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div id="clbbox"></div>
+</section>
+
+<section data-block="zon">
+<div class="phead"><h2 data-i="zonT"></h2>
+<select id="zbas" data-ia="aria-label:zonBas"><option value="power" data-i="zbPow"></option><option value="hr" data-i="zbHr"></option></select>
+<select id="zper" data-ia="aria-label:zonPer"><option value="4" data-i="zp4"></option><option value="8" data-i="zp8" selected></option><option value="12" data-i="zp12"></option></select>
+<button class="alt small icon" id="rzon" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></div>
+<div id="zonbox"></div>
+<div id="zoncap" class="hint"></div>
+</section>
+
+<section data-block="heat">
+<div class="phead"><h2 data-i="heatT"></h2>
+<button class="alt small icon" id="rheat" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></div>
+<div id="heatbox"></div>
+<div id="heatcap" class="hint"></div>
+</section>
+
+<section data-block="vo2">
+<div class="phead"><h2 data-i="vo2T"></h2>
+<select id="vo2per" data-ia="aria-label:vo2Per"><option value="7" data-i="vo2P7"></option><option value="14" data-i="vo2P14"></option><option value="42" data-i="per6"></option></select>
+<button class="alt small icon" id="rvo2" type="button" data-ia="title:refresh;aria-label:refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></div>
+<div id="vo2box"></div>
+<div id="vo2cap" class="hint"></div>
+</section>
+
+</aside>
+</div>
+<footer>
+  <a class="coffee" id="coffee" data-ia="title:coffee"><span aria-hidden="true">☕</span><span data-i="coffee"></span></a>
+  <div>Many thanks to <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a> — Open training analytics & calendar</div>
+  <div class="privnote" data-i="privNote"></div>
+  <div class="cacheinfo" hidden></div>
+  <div class="appver" id="appVer"></div>
+</footer>
+</main>
+<script src="js/core/core.js"></script>
+<script src="js/core/i18n.js"></script>
+<script src="js/core/ui-helpers.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/api/intervals-api.js"></script>
+<script src="js/dashboard/weather.js"></script>
+<script src="js/dashboard/training-load-last-ride.js"></script>
+<script src="js/dashboard/ai-analysis.js"></script>
+<script src="js/dashboard/widgets.js"></script>
+<script src="js/dashboard/next-workout.js"></script>
+<script src="js/workout/parser.js"></script>
+<script src="js/workout/chart.js"></script>
+<script src="js/workout/shrink.js"></script>
+<script src="js/workout/generate.js"></script>
+<script src="js/library/workouts-builtin.js"></script>
+<script src="js/library/blocks-zone.js"></script>
+<script src="js/library/library-ui.js"></script>
+<script src="js/library/library-zip.js"></script>
+<script src="js/library/library-v2-data.js"></script>
+<script src="js/library/favorites-and-rest.js"></script>
+<script src="js/player/climbs.js"></script>
+<script src="js/workout-io/send-and-export.js"></script>
+<script src="js/workout-io/import-files.js"></script>
+<script src="js/workout-io/import-gpx.js"></script>
+<script src="js/workout-io/from-activity.js"></script>
+<script src="js/workout-io/comparator.js"></script>
+<script src="js/workout-io/strava-share.js"></script>
+<script src="js/calendar/planning-calendar.js"></script>
+<script src="js/calendar/calendar-page.js"></script>
+<script src="js/calendar/fitness-chart.js"></script>
+<script src="js/editor/manual-editor.js"></script>
+<script src="js/editor/chart-handles.js"></script>
+<script src="js/editor/edit-planned.js"></script>
+<script src="js/editor/training-plan.js"></script>
+<script src="js/editor/ai-plan.js"></script>
+<script src="js/player/player-session.js"></script>
+<script src="js/player/player-hud-map.js"></script>
+<script src="js/player/player-trainer-finish.js"></script>
+<script src="js/player/player-timer-voice.js"></script>
+<script src="js/player/player-music.js"></script>
+<script src="js/player/player-runtime-ui.js"></script>
+<script src="js/player/player-devices.js"></script>
+<script src="js/tools/modes-and-tools.js"></script>
+<script src="js/tools/bulk-export.js"></script>
+<script src="js/tools/power-plan.js"></script>
+<script src="js/ui/app-shell.js"></script>
+<script src="js/ui/glossary.js"></script>
+</body>
+</html>
