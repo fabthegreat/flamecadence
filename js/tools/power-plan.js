@@ -36,6 +36,8 @@ Object.assign(T, {
   ppFeedMk: ["Feed", "Ravitaillement"],
   ppPos: ["📍 km {0} · {1} m · {2} % · target {3} W ({4} % FTP) · at {5} · {6} to go", "📍 km {0} · {1} m · {2} % · cible {3} W ({4} % FTP) · à {5} · {6} restants"],
   ppPosHint: ["Hover the profile for details · click or drag on the profile or the map to place the position cursor.", "Survol le profil pour les détails · clique ou glisse sur le profil ou la carte pour placer le curseur de position."],
+  ppGen: ["Generate", "Générer"],
+  ppGenDirty: ["Parameters changed — regenerate to update the plan.", "Paramètres modifiés — régénère pour mettre à jour le plan."],
   ppCopied: ["Fueling plan copied.", "Plan de ravitaillement copié."],
   ppShort: ["Under 1 h: no carbs needed, water only.", "Moins d'1 h : pas de glucides nécessaires, seulement de l'eau."]
 });
@@ -377,9 +379,26 @@ function ppFillEditor(){
 function ppInit(){
   const f = $("ppFtp"); if(!f.value){ const v = Math.round(curFtp()); f.value = v > 0 ? v : ""; f.placeholder = "250"; }
   const k = $("ppKg"); if(!k.value){ const v = Math.round(riderKg()); k.value = v > 0 ? v : ""; k.placeholder = "70"; }
-  if(PPLAN.P) ppLoad();
+  if(PPLAN.P){ ppLoad(); ppClean(); }
 }
 $("ppPick").onclick = () => $("ppIn").click();
+// bouton Générer : le plan n'est recalculé qu'au clic (ou à l'entrée « Entrée ») ; un paramètre modifié marque le bouton
+function ppDirty(){
+  const b = $("ppGen"); if(!b || !PPLAN.plan) return;
+  b.style.boxShadow = "0 0 0 2px var(--acc,#ff9d00)";
+  b.title = t("ppGenDirty");
+}
+function ppClean(){
+  const b = $("ppGen"); if(!b) return;
+  b.style.boxShadow = ""; b.title = "";
+}
+function ppGenerate(){
+  if(!PPLAN.P){ $("ppIn").click(); return; } // pas encore de parcours : on propose le choix du GPX
+  ppLoad(); ppClean();
+}
+$("ppGen").onclick = ppGenerate;
+["ppFtp", "ppKg"].forEach(id => { const el = $(id); el.addEventListener("input", ppDirty); el.addEventListener("keydown", e => { if(e.key === "Enter") ppGenerate(); }); });
+["ppGoal", "ppBikeSel"].forEach(id => $(id).addEventListener("change", ppDirty));
 $("ppIn").onchange = async () => {
   const f = $("ppIn").files[0]; $("ppIn").value = "";
   if(!f) return;
@@ -388,10 +407,8 @@ $("ppIn").onchange = async () => {
     PPLAN.co = gpxCoords(PPLAN.P);
     PPLAN.mk = ppSamples(PPLAN.P);
     PPLAN.pos = null;
-    ppInit(); ppLoad();
+    ppInit(); ppLoad(); ppClean();
     if(PPLAN.plan) say("ppOk", "ok", PPLAN.plan.km.toFixed(1), PPLAN.plan.gain, PPLAN.plan.steps.length);
   }catch(e){ say("ppNoFile", "err"); }
 };
-["ppFtp", "ppKg"].forEach(id => $(id).addEventListener("input", () => { if(PPLAN.P) ppLoad(); }));
-["ppGoal", "ppBikeSel"].forEach(id => $(id).addEventListener("change", () => { if(PPLAN.P) ppLoad(); }));
 
