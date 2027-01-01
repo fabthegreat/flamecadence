@@ -61,7 +61,9 @@ async function runList(force){
   }else R.cal = [];
   R.at = Date.now(); R.busy = false; runAssemble();
   if(R.cur && !R.began && !R.el){ const nw = R.items.find(x => x.id === R.cur.id); if(nw){ R.cur = nw; runLoad(nw); runRender(); } } // séance déjà choisie : cibles recalculées avec la FTP du moment
-  const td = R.cal.find(e => e.date === today) || R.cal.find(e => e.date > today); if(td && !R.touched && !R.el && !(R.cur && R.cur.id === td.id)) runPick(td, true); // séance du jour (sinon la prochaine) chargée d'office tant que rien n'a été lancé
+  // séance du jour (sinon la prochaine) chargée d'office tant que rien n'a été lancé ; mais si plusieurs séances sont prévues le même jour, aucune n'est choisie automatiquement : la première de la liste n'est pas forcément celle voulue, et l'activité enregistrée (puis exportée) en prendrait le nom
+  const sameDay = R.cal.filter(e => e.date === today), td = sameDay.length === 1 ? sameDay[0] : (!sameDay.length ? R.cal.find(e => e.date > today) : null);
+  if(td && !R.touched && !R.el && !(R.cur && R.cur.id === td.id)) runPick(td, true);
 }
 // aperçu de la séance : une barre par étape (largeur = durée, hauteur = % FTP, rampes en trapèze), couleur = zone
 function runMini(st, dur){
